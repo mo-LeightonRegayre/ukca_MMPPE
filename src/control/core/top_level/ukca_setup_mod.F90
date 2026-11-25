@@ -132,6 +132,7 @@ SUBROUTINE ukca_setup(error_code,                                              &
                       ph_fit_intercept,                                        &
                       sigwmin,                                                 &
                       sigma_updraught_scaling,                                 &
+                      nd_activation_scaling,                                   &
                       acure_prim_so4_diam,                                     &
                       acure_carb_res_diam,                                     &
                       acure_carb_bb_diam,                                      &
@@ -179,6 +180,7 @@ SUBROUTINE ukca_setup(error_code,                                              &
                       l_dry_depvel_acc_scaling,                               &
                       l_acc_cor_scav_scaling,                                 &
                       l_sigma_updraught_scaling,                              &
+                      l_nd_activation_scaling,                                 &
                       l_ukca_asad_columns,                                     &
                       l_ukca_asad_full,                                        &
                       l_ukca_debug_asad,                                       &
@@ -509,6 +511,7 @@ REAL, OPTIONAL, INTENT(IN) :: ph_fit_intercept
 REAL, OPTIONAL, INTENT(IN) :: sigwmin
 REAL, OPTIONAL, INTENT(IN) :: hno3_uptake_coeff
 REAL, OPTIONAL, INTENT(IN) :: sigma_updraught_scaling
+REAL, OPTIONAL, INTENT(IN) :: nd_activation_scaling
 REAL, OPTIONAL, INTENT(IN) :: acure_prim_so4_diam
 REAL, OPTIONAL, INTENT(IN) :: acure_carb_res_diam
 REAL, OPTIONAL, INTENT(IN) :: acure_carb_bb_diam
@@ -557,6 +560,7 @@ LOGICAL, OPTIONAL, INTENT(IN) :: l_anth_so2_ems_scaling
 LOGICAL, OPTIONAL, INTENT(IN) :: l_dry_depvel_acc_scaling
 LOGICAL, OPTIONAL, INTENT(IN) :: l_acc_cor_scav_scaling
 LOGICAL, OPTIONAL, INTENT(IN) :: l_sigma_updraught_scaling
+LOGICAL, OPTIONAL, INTENT(IN) :: l_nd_activation_scaling
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_asad_columns
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_asad_full
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_debug_asad
@@ -831,6 +835,8 @@ IF (PRESENT(l_acc_cor_scav_scaling))                                          &
   ukca_config%l_acc_cor_scav_scaling = l_acc_cor_scav_scaling
 IF (PRESENT(l_sigma_updraught_scaling))                                       &
   ukca_config%l_sigma_updraught_scaling = l_sigma_updraught_scaling
+IF (PRESENT(l_nd_activation_scaling))                                          &
+  ukca_config%l_nd_activation_scaling = l_nd_activation_scaling
 IF (PRESENT(l_acure_prim_so4_diam))                                            &
   ukca_config%l_acure_prim_so4_diam = l_acure_prim_so4_diam
 IF (PRESENT(l_acure_carb_res_diam))                                            &
@@ -1721,6 +1727,11 @@ IF (ukca_config%l_ukca_mode) THEN
         glomap_config%sigma_updraught_scaling = sigma_updraught_scaling
     END IF
 
+    IF (ukca_config%l_nd_activation_scaling) THEN
+      IF (PRESENT(nd_activation_scaling))                                      &
+        glomap_config%nd_activation_scaling = nd_activation_scaling
+    END IF
+
     ! -- GLOMAP temporary logicals ---------------------------------------
 
     glomap_config%l_fix_neg_pvol_wat = .TRUE.
@@ -1888,6 +1899,11 @@ IF (ukca_config%l_ukca_mode) THEN
     IF (ukca_config%l_sigma_updraught_scaling) THEN
       IF (PRESENT(sigma_updraught_scaling))                                    &
         glomap_config%sigma_updraught_scaling = sigma_updraught_scaling
+    END IF
+
+    IF (ukca_config%l_nd_activation_scaling) THEN
+      IF (PRESENT(nd_activation_scaling))                                      &
+        glomap_config%nd_activation_scaling = nd_activation_scaling
     END IF
 
     glomap_config%l_fix_neg_pvol_wat = .TRUE.

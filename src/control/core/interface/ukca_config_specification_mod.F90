@@ -154,6 +154,7 @@ TYPE :: ukca_config_spec_type
   LOGICAL :: l_dry_depvel_acc_scaling
   LOGICAL :: l_acc_cor_scav_scaling
   LOGICAL :: l_sigma_updraught_scaling
+  LOGICAL :: l_nd_activation_scaling
 
   ! -- Chemistry configuration options --
   INTEGER :: i_ukca_chem_version       ! Chemical mechanism version identifier
@@ -566,6 +567,8 @@ TYPE :: glomap_config_spec_type
                                        ! fixed supersaturation
   REAL :: sigma_updraught_scaling      ! Scaling factor for standard deviation
                                        ! of updraught velocities
+  REAL :: nd_activation_scaling        ! Scaling factor for the number of
+                                       ! cloud drops formed in activation
 
   ! -- GLOMAP temporary logicals --
   LOGICAL :: l_fix_neg_pvol_wat        ! True to check, trap and fix for
@@ -904,6 +907,7 @@ ukca_config%l_anth_so2_ems_scaling = .FALSE.
 ukca_config%l_dry_depvel_acc_scaling = .FALSE.
 ukca_config%l_acc_cor_scav_scaling = .FALSE.
 ukca_config%l_sigma_updraught_scaling = .FALSE.
+ukca_config%l_nd_activation_scaling = .FALSE.
 
 ! -- Chemistry configuration options --
 ukca_config%i_ukca_chem_version = imdi
@@ -1135,6 +1139,7 @@ glomap_config%l_ntpreq_n_activ_sum = .FALSE.
 glomap_config%l_ntpreq_dryd_nuc_sol = .FALSE.
 glomap_config%l_ukca_sfix = .FALSE.
 glomap_config%sigma_updraught_scaling = rmdi
+glomap_config%nd_activation_scaling = rmdi
 
 ! -- GLOMAP temporary logicals --
 glomap_config%l_fix_neg_pvol_wat = .FALSE.
@@ -1221,6 +1226,7 @@ SUBROUTINE ukca_get_config(                                                    &
    hno3_uptake_coeff,                                                          &
    sigwmin,                                                                    &
    sigma_updraught_scaling,                                                    &
+   nd_activation_scaling,                                                      &
    acure_prim_so4_diam,                                                        &
    acure_carb_res_diam,                                                        &
    acure_carb_bb_diam,                                                         &
@@ -1260,6 +1266,7 @@ SUBROUTINE ukca_get_config(                                                    &
    l_dry_depvel_acc_scaling,                                                  &
    l_acc_cor_scav_scaling,                                                    &
    l_sigma_updraught_scaling,                                                 &
+   l_nd_activation_scaling,                                                    &
    l_ukca_asad_columns,                                                        &
    l_ukca_asad_full,                                                           &
    l_ukca_debug_asad,                                                          &
@@ -1465,6 +1472,7 @@ REAL, OPTIONAL, INTENT(OUT) :: biom_aer_ems_bc_scaling
 REAL, OPTIONAL, INTENT(OUT) :: biom_aer_ems_oc_scaling
 REAL, OPTIONAL, INTENT(OUT) :: sigwmin
 REAL, OPTIONAL, INTENT(OUT) :: sigma_updraught_scaling
+REAL, OPTIONAL, INTENT(OUT) :: nd_activation_scaling
 REAL, OPTIONAL, INTENT(OUT) :: ph_fit_coeff_a
 REAL, OPTIONAL, INTENT(OUT) :: ph_fit_coeff_b
 REAL, OPTIONAL, INTENT(OUT) :: ph_fit_intercept
@@ -1509,6 +1517,7 @@ LOGICAL, OPTIONAL, INTENT(OUT) :: l_anth_so2_ems_scaling
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_dry_depvel_acc_scaling
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_acc_cor_scav_scaling
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_sigma_updraught_scaling
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_nd_activation_scaling
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_asad_columns
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_asad_full
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_debug_asad
@@ -1724,6 +1733,8 @@ IF (PRESENT(l_acc_cor_scav_scaling))                                          &
   l_acc_cor_scav_scaling = ukca_config%l_acc_cor_scav_scaling
 IF (PRESENT(l_sigma_updraught_scaling))                                       &
   l_sigma_updraught_scaling = ukca_config%l_sigma_updraught_scaling
+IF (PRESENT(l_nd_activation_scaling))                                          &
+  l_nd_activation_scaling = ukca_config%l_nd_activation_scaling
 
 ! -- Chemistry configuration options --
 IF (PRESENT(i_ukca_chem_version))                                              &
@@ -2076,6 +2087,8 @@ IF (PRESENT(i_ukca_nwbins)) i_ukca_nwbins = glomap_config%i_ukca_nwbins
 IF (PRESENT(sigwmin)) sigwmin = glomap_config%sigwmin
 IF (PRESENT(sigma_updraught_scaling))                                          &
   sigma_updraught_scaling = glomap_config%sigma_updraught_scaling
+IF (PRESENT(nd_activation_scaling))                                            &
+  nd_activation_scaling = glomap_config%nd_activation_scaling
 IF (PRESENT(l_ntpreq_n_activ_sum))                                             &
   l_ntpreq_n_activ_sum = glomap_config%l_ntpreq_n_activ_sum
 IF (PRESENT(l_ntpreq_dryd_nuc_sol))                                            &

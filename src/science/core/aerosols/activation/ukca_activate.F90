@@ -144,6 +144,7 @@ USE ukca_mode_setup,           ONLY:                                           &
 
 USE ukca_config_specification_mod, ONLY:                                       &
     glomap_config,                                                             &
+    ukca_config,                                                               &
     i_ukca_activation_arg
 
 USE umPrintMgr,                ONLY:                                           &
@@ -581,6 +582,12 @@ CALL ukca_abdulrazzak_ghan(kbdim,   model_levels,                              &
                            glomap_config%l_fix_ukca_hygroscopicities,          &
                            zsmax,   zwchar,                                    &
                            zcdncactm, zcdncact )
+
+! Perturb the number of cloud drops formed in activation
+IF (ukca_config%l_nd_activation_scaling) THEN
+  zcdncactm(:,:,:) = zcdncactm(:,:,:) * glomap_config%nd_activation_scaling
+  zcdncact(:,:)    = zcdncact(:,:)    * glomap_config%nd_activation_scaling
+END IF
 
 IF ( PrintStatus == PrStatus_Diag ) THEN
   WRITE(umMessage,'(A)') 'UKCA_ACTIVATE: Summary after ARG'

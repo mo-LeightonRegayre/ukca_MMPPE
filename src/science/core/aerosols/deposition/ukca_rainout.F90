@@ -201,6 +201,7 @@ INTEGER :: icp
 INTEGER :: switch                    ! precipitation type
 REAL    :: rscav(nmodes)
 REAL    :: rscavm(nmodes)
+REAL    :: rscav_max
 REAL    :: deln
 REAL    :: deln0
 REAL    :: deln0_conv                 ! stores convective deln0
@@ -431,6 +432,15 @@ DO jl=1,nbox
               IF ((nd(jl,imode) - deln0*rscav(imode)) <                        &
                   0.1*nd(jl,imode)) deln0 = 0.9*nd(jl,imode)/rscav(imode)
             END IF       ! switch == i_both
+
+            ! When rscav/rscavm are scaled (acc_cor_scav_scaling), ensure the
+            !  number and mass removed cannot exceed 90% of what is present
+            IF (ukca_config%l_acc_cor_scav_scaling) THEN
+              rscav_max = MAX(rscav(imode),rscavm(imode))
+              IF (rscav_max > 0.0 .AND.                                        &
+                  deln0*rscav_max > 0.9*nd(jl,imode))                          &
+                  deln0 = 0.9*nd(jl,imode)/rscav_max
+            END IF
 
             ! .. Multiply DELN0 by scavenging coefficient for delta for number
             !     (DELN)

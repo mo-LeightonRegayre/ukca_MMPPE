@@ -954,11 +954,11 @@ IF ( (glomap_config%dry_depvel_acc_scaling < 0.0 .OR.                          &
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
 
-! acc_cor_scav_scaling - valid range 0. - 10.
-IF ( (glomap_config%acc_cor_scav_scaling < 0.0 .OR.                            &
-      glomap_config%acc_cor_scav_scaling > 10.0) .AND.                         &
+! acc_cor_scav_scaling - valid range 0.75 - 1.25
+IF ( (glomap_config%acc_cor_scav_scaling < 0.75 .OR.                           &
+      glomap_config%acc_cor_scav_scaling > 1.25) .AND.                         &
      ukca_config%l_acc_cor_scav_scaling ) THEN
-  cmessage='acc_cor_scav_scaling should be between 0.0 - 10.0'
+  cmessage='acc_cor_scav_scaling should be between 0.75 - 1.25'
   errcode = 54
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
@@ -968,6 +968,15 @@ IF ( (glomap_config%sigma_updraught_scaling < 0.0 .OR.                         &
       glomap_config%sigma_updraught_scaling > 10.0) .AND.                      &
      ukca_config%l_sigma_updraught_scaling ) THEN
   cmessage='sigma_updraught_scaling should be between 0.0 - 10.0'
+  errcode = 52
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
+! nd_activation_scaling - valid range 0.75 - 1.25
+IF ( (glomap_config%nd_activation_scaling < 0.75 .OR.                          &
+      glomap_config%nd_activation_scaling > 1.25) .AND.                        &
+     ukca_config%l_nd_activation_scaling ) THEN
+  cmessage='nd_activation_scaling should be between 0.75 - 1.25'
   errcode = 52
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
