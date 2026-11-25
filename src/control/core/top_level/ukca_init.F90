@@ -963,11 +963,11 @@ IF ( (glomap_config%acc_cor_scav_scaling < 0.75 .OR.                           &
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
 
-! sigma_updraught_scaling - valid range 0. - 10.
-IF ( (glomap_config%sigma_updraught_scaling < 0.0 .OR.                         &
-      glomap_config%sigma_updraught_scaling > 10.0) .AND.                      &
+! sigma_updraught_scaling - valid range 0.3 - 3.0
+IF ( (glomap_config%sigma_updraught_scaling < 0.3 .OR.                         &
+      glomap_config%sigma_updraught_scaling > 3.0) .AND.                       &
      ukca_config%l_sigma_updraught_scaling ) THEN
-  cmessage='sigma_updraught_scaling should be between 0.0 - 10.0'
+  cmessage='sigma_updraught_scaling should be between 0.3 - 3.0'
   errcode = 52
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
@@ -1044,20 +1044,20 @@ IF ( (ukca_config%acure_biom_so2 < 0.25 .OR.                                   &
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
 
-! acure_autoconv_exp_lwp - valid range 2.15 - 3.31
-IF ( (ukca_config%acure_autoconv_exp_lwp < 2.15 .OR.                            &
-      ukca_config%acure_autoconv_exp_lwp > 3.31) .AND.                          &
+! acure_autoconv_exp_lwp - valid range 2.1 - 3.3
+IF ( (ukca_config%acure_autoconv_exp_lwp < 2.1 .OR.                             &
+      ukca_config%acure_autoconv_exp_lwp > 3.3) .AND.                           &
      ukca_config%l_acure_autoconv_exp_lwp ) THEN
-  cmessage='acure_autoconv_exp_lwp_scaling should be between 2.15 - 3.31'
+  cmessage='acure_autoconv_exp_lwp should be between 2.1 - 3.3'
   errcode = 51
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
 
-! acure_autoconv_exp_nd - valid range -3 - -1
-IF ( (ukca_config%acure_autoconv_exp_nd < -3.0 .OR.                            &
-      ukca_config%acure_autoconv_exp_nd > -1.0) .AND.                          &
+! acure_autoconv_exp_nd - valid range -2.0 - -0.8
+IF ( (ukca_config%acure_autoconv_exp_nd < -2.0 .OR.                            &
+      ukca_config%acure_autoconv_exp_nd > -0.8) .AND.                          &
      ukca_config%l_acure_autoconv_exp_nd ) THEN
-  cmessage='acure_autoconv_exp_nd_scaling should be between -3 - -1'
+  cmessage='acure_autoconv_exp_nd should be between -2.0 - -0.8'
   errcode = 51
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
@@ -1170,11 +1170,11 @@ IF ( (ukca_config%acure_carb_ff_oc_ems < 0.6 .OR.                              &
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
 
-! acure_kappa_oc - valid range 0.2 - 0.65
-IF ( (glomap_config%acure_kappa_oc < 0.2 .OR.                                   &
-      glomap_config%acure_kappa_oc > 0.65) .AND.                                &
+! acure_kappa_oc - valid range 0.02 - 0.4
+IF ( (glomap_config%acure_kappa_oc < 0.02 .OR.                                  &
+      glomap_config%acure_kappa_oc > 0.4) .AND.                                 &
      glomap_config%l_acure_kappa_oc ) THEN
-  cmessage='acure_kappa_oc should be between 0.2 - 0.65'
+  cmessage='acure_kappa_oc should be between 0.02 - 0.4'
   errcode = 51
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
