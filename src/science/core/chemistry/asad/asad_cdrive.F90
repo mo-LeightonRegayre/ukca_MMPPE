@@ -101,7 +101,8 @@ USE asad_mod,        ONLY: cdt, ctype, fdot, f,                                &
                            madvtr, method, moffam,                             &
                            ncsteps, ndepd, ndepw,                              &
                            nfphot, nit0, nitfg, nodd,                          &
-                           p, t, tnd, wp, co2
+                           p, t, tnd, wp, co2,                                 &
+                           rk, iso2_oh, ihso3_h2o2, ihso3_o3, iso3_o3
 USE ukca_hetero_mod, ONLY: ukca_hetero, ukca_solidphase
 USE ukca_config_specification_mod, ONLY: ukca_config
 
@@ -242,6 +243,19 @@ CALL asad_trimol(n_points)
 ! Calculate aqueous-phase SO2 oxdn. and tropospheric heterogeneous rates
 IF (ukca_config%l_ukca_nr_aqchem .OR. ukca_config%l_ukca_trophet)              &
   CALL asad_hetero(n_points, cld_f, cld_l, rc_het, H_plus_1d_arr)
+
+! Scale the rates of the reactions converting SO2 to sulphate:
+! SO2 + OH, and aqueous-phase oxidation by H2O2 and O3
+IF (ukca_config%l_chem_so2_scaling) THEN
+  IF (iso2_oh > 0)    rk(1:n_points,iso2_oh) =                                 &
+                      rk(1:n_points,iso2_oh) * ukca_config%chem_so2_scaling
+  IF (ihso3_h2o2 > 0) rk(1:n_points,ihso3_h2o2) =                              &
+                      rk(1:n_points,ihso3_h2o2) * ukca_config%chem_so2_scaling
+  IF (ihso3_o3 > 0)   rk(1:n_points,ihso3_o3) =                                &
+                      rk(1:n_points,ihso3_o3) * ukca_config%chem_so2_scaling
+  IF (iso3_o3 > 0)    rk(1:n_points,iso3_o3) =                                 &
+                      rk(1:n_points,iso3_o3) * ukca_config%chem_so2_scaling
+END IF
 
 !       5.  Calculate deposition and emission rates
 !           --------- ---------- --- -------- -----

@@ -155,7 +155,7 @@ TYPE :: ukca_config_spec_type
   LOGICAL :: l_acc_cor_scav_scaling
   LOGICAL :: l_sigma_updraught_scaling
   LOGICAL :: l_nd_activation_scaling
-
+  LOGICAL :: l_chem_so2_scaling
   ! -- Chemistry configuration options --
   INTEGER :: i_ukca_chem_version       ! Chemical mechanism version identifier
   INTEGER :: nrsteps                   ! No. of N-R solver iterations before
@@ -322,6 +322,7 @@ TYPE :: ukca_config_spec_type
   REAL :: acure_autoconv_exp_lwp       ! exponent for liquid water path in autoconversion
   REAL :: acure_autoconv_exp_nd        ! exponent for cloud droplet concentration in autoconversion
   REAL :: acure_bvoc_soa               ! Scale factor for SOA yield (monoterpene and isoprene)
+  REAL :: chem_so2_scaling             ! Scale factor for SO2 to sulphate (SO2+OH, aqueous) reaction rates
   REAL :: acure_anth_so2_eur           ! Europe anth SO2 scale factor
   REAL :: acure_anth_so2_nam           ! North America anth SO2 scale factor
   REAL :: acure_anth_so2_r             ! Rest of globe anth SO2 scale factor
@@ -908,6 +909,7 @@ ukca_config%l_dry_depvel_acc_scaling = .FALSE.
 ukca_config%l_acc_cor_scav_scaling = .FALSE.
 ukca_config%l_sigma_updraught_scaling = .FALSE.
 ukca_config%l_nd_activation_scaling = .FALSE.
+ukca_config%l_chem_so2_scaling = .FALSE.
 
 ! -- Chemistry configuration options --
 ukca_config%i_ukca_chem_version = imdi
@@ -1000,6 +1002,7 @@ ukca_config%acure_biom_so2 = rmdi
 ukca_config%acure_autoconv_exp_lwp = rmdi
 ukca_config%acure_autoconv_exp_nd = rmdi
 ukca_config%acure_bvoc_soa = rmdi
+ukca_config%chem_so2_scaling = rmdi
 ukca_config%acure_anth_so2_eur = rmdi
 ukca_config%acure_anth_so2_nam = rmdi
 ukca_config%acure_anth_so2_r = rmdi
@@ -1237,6 +1240,7 @@ SUBROUTINE ukca_get_config(                                                    &
    acure_autoconv_exp_lwp,                                                     &
    acure_autoconv_exp_nd,                                                      &
    acure_bvoc_soa,                                                             &
+   chem_so2_scaling,                                                           &
    acure_anth_so2_eur,                                                         &
    acure_anth_so2_nam,                                                         &
    acure_anth_so2_r,                                                           &
@@ -1267,6 +1271,7 @@ SUBROUTINE ukca_get_config(                                                    &
    l_acc_cor_scav_scaling,                                                    &
    l_sigma_updraught_scaling,                                                 &
    l_nd_activation_scaling,                                                    &
+   l_chem_so2_scaling,                                                         &
    l_ukca_asad_columns,                                                        &
    l_ukca_asad_full,                                                           &
    l_ukca_debug_asad,                                                          &
@@ -1487,6 +1492,7 @@ REAL, OPTIONAL, INTENT(OUT) :: acure_biom_so2
 REAL, OPTIONAL, INTENT(OUT) :: acure_autoconv_exp_lwp
 REAL, OPTIONAL, INTENT(OUT) :: acure_autoconv_exp_nd
 REAL, OPTIONAL, INTENT(OUT) :: acure_bvoc_soa
+REAL, OPTIONAL, INTENT(OUT) :: chem_so2_scaling
 REAL, OPTIONAL, INTENT(OUT) :: acure_anth_so2_eur
 REAL, OPTIONAL, INTENT(OUT) :: acure_anth_so2_nam
 REAL, OPTIONAL, INTENT(OUT) :: acure_anth_so2_r
@@ -1518,6 +1524,7 @@ LOGICAL, OPTIONAL, INTENT(OUT) :: l_dry_depvel_acc_scaling
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_acc_cor_scav_scaling
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_sigma_updraught_scaling
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_nd_activation_scaling
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_chem_so2_scaling
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_asad_columns
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_asad_full
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_debug_asad
@@ -1735,6 +1742,8 @@ IF (PRESENT(l_sigma_updraught_scaling))                                       &
   l_sigma_updraught_scaling = ukca_config%l_sigma_updraught_scaling
 IF (PRESENT(l_nd_activation_scaling))                                          &
   l_nd_activation_scaling = ukca_config%l_nd_activation_scaling
+IF (PRESENT(l_chem_so2_scaling))                                               &
+  l_chem_so2_scaling = ukca_config%l_chem_so2_scaling
 
 ! -- Chemistry configuration options --
 IF (PRESENT(i_ukca_chem_version))                                              &
@@ -2043,6 +2052,8 @@ IF (PRESENT(acure_autoconv_exp_nd))                                            &
   acure_autoconv_exp_nd = ukca_config%acure_autoconv_exp_nd
 IF (PRESENT(acure_bvoc_soa))                                                   &
   acure_bvoc_soa = ukca_config%acure_bvoc_soa
+IF (PRESENT(chem_so2_scaling))                                                 &
+  chem_so2_scaling = ukca_config%chem_so2_scaling
 IF (PRESENT(acure_anth_so2_eur))                                               &
   acure_anth_so2_eur = ukca_config%acure_anth_so2_eur
 IF (PRESENT(acure_anth_so2_nam))                                               &

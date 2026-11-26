@@ -209,6 +209,8 @@ REAL :: ntp_data(tot_n_pnts,dim_ntp)
 INTEGER(KIND=jpim), PARAMETER :: zhook_in  = 0
 INTEGER(KIND=jpim), PARAMETER :: zhook_out = 1
 REAL(KIND=jprb)               :: zhook_handle
+REAL, ALLOCATABLE :: so2_loss(:)  ! SO2 lost to the scaled SO2 reactions
+REAL, ALLOCATABLE :: so2_cap(:)   ! Factor limiting that loss to available SO2
 
 CHARACTER(LEN=*), PARAMETER :: RoutineName='UKCA_CHEMISTRY_CTL'
 
@@ -240,7 +242,8 @@ END DO
 
 !$OMP PARALLEL DEFAULT(NONE)                                                   &
 !$OMP PRIVATE(cdot, ddmask, errcode, ierr, jna, jro2, js, jspf, jtr, k, kcs,   &
-!$OMP         kce, l, rc_het, ystore, zdryrt2, zftr, zprt1d, zq, co2_1d)       &
+!$OMP         kce, l, rc_het, ystore, zdryrt2, zftr, zprt1d, zq, co2_1d,       &
+!$OMP         so2_loss, so2_cap)                                               &
 !$OMP SHARED(advt, atm_cf2cl2_mol, atm_cfcl3_mol, atm_ch4_mol,                 &
 !$OMP        atm_co_mol, atm_h2_mol, atm_mebr_mol, atm_n2o_mol, avogadro,      &
 !$OMP        c_species, c_na_species, cloud_frac, cmessage,                    &
@@ -442,30 +445,48 @@ DO k=1,model_levels
   END IF
 
   IF (ukca_config%l_ukca_chem .AND. ukca_config%l_ukca_nr_aqchem) THEN
+    ! The explicit fluxes passed to MODE can exceed the available SO2 when the
+    ! SO2 reaction rates are scaled up, so limit their total to the SO2 present
+    ALLOCATE(so2_loss(SIZE(rk,1)), so2_cap(SIZE(rk,1)))
+    so2_loss(:) = 0.0
+    so2_cap(:)  = 1.0
+    IF (ukca_config%l_chem_so2_scaling) THEN
+      IF (ihso3_h2o2 > 0) so2_loss(:) = so2_loss(:) +                          &
+        rk(:,ihso3_h2o2)*y(:,nn_so2)*y(:,nn_h2o2)*cdt
+      IF (ihso3_o3 > 0) so2_loss(:) = so2_loss(:) +                            &
+        rk(:,ihso3_o3)*y(:,nn_so2)*y(:,nn_o3)*cdt
+      IF (iso3_o3 > 0) so2_loss(:) = so2_loss(:) +                             &
+        rk(:,iso3_o3)*y(:,nn_so2)*y(:,nn_o3)*cdt
+      IF (iso2_oh > 0) so2_loss(:) = so2_loss(:) +                             &
+        rk(:,iso2_oh)*y(:,nn_so2)*y(:,nn_oh)*cdt
+      WHERE (so2_loss(:) > MAX(y(:,nn_so2), 0.0))                              &
+        so2_cap(:) = MAX(y(:,nn_so2), 0.0) / so2_loss(:)
+    END IF
     ! Calculate chemical fluxes for MODE
     IF (ihso3_h2o2 > 0) THEN
       delSO2_wet_H2O2(kcs:kce) = delSO2_wet_H2O2(kcs:kce) +                    &
-        rk(:,ihso3_h2o2)*y(:,nn_so2)*y(:,nn_h2o2)*cdt
+        rk(:,ihso3_h2o2)*y(:,nn_so2)*y(:,nn_h2o2)*cdt*so2_cap(:)
     END IF
     IF (ihso3_o3 > 0) THEN
       delSO2_wet_O3(kcs:kce) = delSO2_wet_O3(kcs:kce) +                        &
-        rk(:,ihso3_o3)*y(:,nn_so2)*y(:,nn_o3)*cdt
+        rk(:,ihso3_o3)*y(:,nn_so2)*y(:,nn_o3)*cdt*so2_cap(:)
     END IF
     IF (iso3_o3 > 0) THEN
       delSO2_wet_O3(kcs:kce) = delSO2_wet_O3(kcs:kce) +                        &
-        rk(:,iso3_o3)*y(:,nn_so2)*y(:,nn_o3)*cdt
+        rk(:,iso3_o3)*y(:,nn_so2)*y(:,nn_o3)*cdt*so2_cap(:)
     END IF
     ! net H2SO4 production - note that this is affected by
     ! l_fix_ukca_h2so4_ystore above. Y value is concentration
     ! from chemistry prior to zftr being over-written below
     IF (iso2_oh > 0 .AND. ih2so4_hv > 0) THEN
       delh2so4_chem(kcs:kce) = delh2so4_chem(kcs:kce) +                        &
-       (rk(:,iso2_oh)*y(:,nn_so2)*y(:,nn_oh) -                                 &
+       (rk(:,iso2_oh)*y(:,nn_so2)*y(:,nn_oh)*so2_cap(:) -                      &
         rk(:,ih2so4_hv)*y(:,nn_h2so4))*cdt
     ELSE IF (iso2_oh > 0) THEN
       delh2so4_chem(kcs:kce) = delh2so4_chem(kcs:kce) +                        &
-       rk(:,iso2_oh)*y(:,nn_so2)*y(:,nn_oh)*cdt
+       rk(:,iso2_oh)*y(:,nn_so2)*y(:,nn_oh)*cdt*so2_cap(:)
     END IF
+    DEALLOCATE(so2_loss, so2_cap)
 
     IF (uph2so4inaer == 1) THEN
        ! Restore H2SO4 tracer as it will be updated in MODE
