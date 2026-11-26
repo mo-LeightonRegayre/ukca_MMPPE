@@ -102,7 +102,8 @@ USE asad_mod,        ONLY: cdt, ctype, fdot, f,                                &
                            ncsteps, ndepd, ndepw,                              &
                            nfphot, nit0, nitfg, nodd,                          &
                            p, t, tnd, wp, co2,                                 &
-                           rk, iso2_oh, ihso3_h2o2, ihso3_o3, iso3_o3
+                           rk, iso2_oh, ihso3_h2o2, ihso3_o3, iso3_o3,         &
+                           jpbk, jptk, spb, spt, nbrkx, ntrkx
 USE ukca_hetero_mod, ONLY: ukca_hetero, ukca_solidphase
 USE ukca_config_specification_mod, ONLY: ukca_config
 
@@ -165,6 +166,7 @@ INTEGER :: errcode               ! Variable passed to ereport
 INTEGER :: jtr                                ! Loop variable
 INTEGER :: jl                                 ! Loop variable
 INTEGER :: js                                 ! Loop variable
+INTEGER :: jrx                                ! Reaction loop variable
 INTEGER :: nl
 INTEGER :: ifam
 INTEGER :: itr
@@ -255,6 +257,21 @@ IF (ukca_config%l_chem_so2_scaling) THEN
                       rk(1:n_points,ihso3_o3) * ukca_config%chem_so2_scaling
   IF (iso3_o3 > 0)    rk(1:n_points,iso3_o3) =                                 &
                       rk(1:n_points,iso3_o3) * ukca_config%chem_so2_scaling
+END IF
+
+! Scale the rates of all bimolecular and termolecular reactions that
+! consume DMS (OH abstraction and addition, NO3, O(3P))
+IF (ukca_config%l_chem_dms_scaling) THEN
+  DO jrx = 1, jpbk
+    IF (spb(jrx,1) == 'DMS       ' .OR. spb(jrx,2) == 'DMS       ')            &
+      rk(1:n_points,nbrkx(jrx)) =                                              &
+        rk(1:n_points,nbrkx(jrx)) * ukca_config%chem_dms_scaling
+  END DO
+  DO jrx = 1, jptk
+    IF (spt(jrx,1) == 'DMS       ' .OR. spt(jrx,2) == 'DMS       ')            &
+      rk(1:n_points,ntrkx(jrx)) =                                              &
+        rk(1:n_points,ntrkx(jrx)) * ukca_config%chem_dms_scaling
+  END DO
 END IF
 
 !       5.  Calculate deposition and emission rates

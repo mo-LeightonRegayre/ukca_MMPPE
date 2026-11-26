@@ -1071,6 +1071,15 @@ IF ( (ukca_config%chem_so2_scaling < 0.5 .OR.                                  &
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
 
+! chem_dms_scaling - valid range 0.5 - 2.0
+IF ( (ukca_config%chem_dms_scaling < 0.5 .OR.                                  &
+      ukca_config%chem_dms_scaling > 2.0) .AND.                                &
+     ukca_config%l_chem_dms_scaling ) THEN
+  cmessage='chem_dms_scaling should be between 0.5 - 2.0'
+  errcode = 51
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
 ! acure_bvoc_soa - valid range 0.32 - 3.68
 IF ( (ukca_config%acure_bvoc_soa < 0.32 .OR.                                   &
       ukca_config%acure_bvoc_soa > 3.68) .AND.                                 &
