@@ -157,6 +157,7 @@ SUBROUTINE ukca_setup(error_code,                                              &
                       acure_carb_ff_bc_ems,                                    &
                       acure_carb_ff_oc_ems,                                    &
                       acure_kappa_oc,                                          &
+                      kappa_so4, l_kappa_so4, l_kappa_oc_bulk,                 &
                       const_rmol,                                              &
                       const_tfs,                                               &
                       const_rho_water,                                         &
@@ -540,6 +541,8 @@ REAL, OPTIONAL, INTENT(IN) :: acure_carb_res_oc_ems_r
 REAL, OPTIONAL, INTENT(IN) :: acure_carb_ff_bc_ems
 REAL, OPTIONAL, INTENT(IN) :: acure_carb_ff_oc_ems
 REAL, OPTIONAL, INTENT(IN) :: acure_kappa_oc
+REAL, OPTIONAL, INTENT(IN) :: kappa_so4
+LOGICAL, OPTIONAL, INTENT(IN) :: l_kappa_so4, l_kappa_oc_bulk
 REAL, OPTIONAL, INTENT(IN) :: const_rmol
 REAL, OPTIONAL, INTENT(IN) :: const_tfs
 REAL, OPTIONAL, INTENT(IN) :: const_rho_water
@@ -1543,6 +1546,9 @@ IF (ukca_config%l_ukca_mode) THEN
         glomap_config%acc_cor_scav_scaling = acc_cor_scav_scaling
     END IF
     
+    IF (PRESENT(kappa_so4)) glomap_config%kappa_so4 = kappa_so4
+    IF (PRESENT(l_kappa_so4)) glomap_config%l_kappa_so4 = l_kappa_so4
+    IF (PRESENT(l_kappa_oc_bulk)) glomap_config%l_kappa_oc_bulk = l_kappa_oc_bulk
     IF (PRESENT(l_acure_kappa_oc))                                             &
       glomap_config%l_acure_kappa_oc = l_acure_kappa_oc
 
@@ -1857,6 +1863,9 @@ IF (ukca_config%l_ukca_mode) THEN
         glomap_config%acc_cor_scav_scaling = acc_cor_scav_scaling
     END IF
     
+    IF (PRESENT(kappa_so4)) glomap_config%kappa_so4 = kappa_so4
+    IF (PRESENT(l_kappa_so4)) glomap_config%l_kappa_so4 = l_kappa_so4
+    IF (PRESENT(l_kappa_oc_bulk)) glomap_config%l_kappa_oc_bulk = l_kappa_oc_bulk
     IF (PRESENT(l_acure_kappa_oc))                                             &
       glomap_config%l_acure_kappa_oc = l_acure_kappa_oc
 

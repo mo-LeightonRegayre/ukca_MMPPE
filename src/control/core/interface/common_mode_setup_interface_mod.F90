@@ -51,6 +51,7 @@ USE parkind1,                        ONLY:                                     &
     jprb
 
 USE ukca_mode_setup,                 ONLY:                                     &
+    cp_su, cp_oc, cp_so,                                                       &
     ukca_mode_suss_4mode,                                                      &
     ukca_mode_sussbcoc_5mode,                                                  &
     ukca_mode_sussbcoc_4mode,                                                  &
@@ -64,6 +65,7 @@ USE ukca_mode_setup,                 ONLY:                                     &
     glomap_variables_type
 
 USE ukca_config_specification_mod,   ONLY:                                     &
+    glomap_config,                                                             &
     i_suss_4mode,                                                              &
     i_sussbcoc_5mode,                                                          &
     i_sussbcoc_4mode,                                                          &
@@ -74,6 +76,9 @@ USE ukca_config_specification_mod,   ONLY:                                     &
     i_sussbcocntnh_5mode_7cpt,                                                 &
     i_solinsol_6mode,                                                          &
     i_sussbcocduntnh_8mode_8cpt
+
+USE ukca_constants, ONLY: mmw
+USE ukca_config_constants_mod, ONLY: rho_water
 
 USE umPrintMgr,                      ONLY:                                     &
     umPrint,                                                                   &
@@ -201,6 +206,24 @@ CASE DEFAULT
   errcode = 1
   CALL ereport(RoutineName,errcode,cmessage)
 END SELECT
+
+IF (glomap_config%l_kappa_so4) THEN
+  glomap_variables_local%no_ions(cp_su) = glomap_config%kappa_so4 *            &
+    rho_water * glomap_variables_local%mm(cp_su) /                             &
+    (mmw * glomap_variables_local%rhocomp(cp_su))
+END IF
+IF (glomap_config%l_kappa_oc_bulk) THEN
+  IF (cp_oc <= glomap_variables_local%ncp) THEN
+    glomap_variables_local%no_ions(cp_oc) = acure_kappa_oc_in *                &
+      rho_water * glomap_variables_local%mm(cp_oc) /                           &
+      (mmw * glomap_variables_local%rhocomp(cp_oc))
+  END IF
+  IF (cp_so <= glomap_variables_local%ncp) THEN
+    glomap_variables_local%no_ions(cp_so) = acure_kappa_oc_in *                &
+      rho_water * glomap_variables_local%mm(cp_so) /                           &
+      (mmw * glomap_variables_local%rhocomp(cp_so))
+  END IF
+END IF
 
 IF (lhook) CALL dr_hook(ModuleName//':'//RoutineName,zhook_out,zhook_handle)
 END SUBROUTINE common_mode_setup_interface

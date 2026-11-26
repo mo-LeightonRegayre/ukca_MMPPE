@@ -85,7 +85,7 @@ USE ukca_mode_setup,   ONLY: ncation, nanion
 USE parkind1,          ONLY: jprb, jpim
 USE yomhook,           ONLY: lhook, dr_hook
 USE ukca_types_mod,    ONLY: log_small
-USE ukca_config_specification_mod, ONLY: glomap_config
+USE ukca_config_specification_mod, ONLY: glomap_config, kappa_so4_reference
 
 IMPLICIT NONE
 
@@ -109,6 +109,7 @@ INTEGER :: idx(nv)             ! Index
 !WATER ACTIVITY (%RH EXPRESSED AS A FRACTION)
 REAL    :: aw(nv)
 REAL    :: dum(nv)
+REAL    :: water_scale
 !INTERNAL COPY OF CL
 REAL    :: cli(nv,-nanion:ncation)
 !ION PAIR CONCENTRATIONS
@@ -315,11 +316,15 @@ ELSE
   END DO
 END IF
 ! Calculate water content (mol/cm3 air); Eqn. 18.71 of Jacobson.
+! Optional sulfate scaling changes water contributions, not ion pairing.
 dum(:m)=0.0
 DO ic=1,ncation
   DO ia=-nanion,-1
+    water_scale=1.0
+    IF (glomap_config%l_kappa_so4 .AND. (ia == -2 .OR. ia == -1))              &
+      water_scale=glomap_config%kappa_so4/kappa_so4_reference
     WHERE (ions(idx(:m),ia) .AND. ions(idx(:m),ic))
-      dum(:m)=dum(:m)+clp(:m,ic,ia)/mb(:m,ic,ia)
+      dum(:m)=dum(:m)+water_scale*clp(:m,ic,ia)/mb(:m,ic,ia)
     END WHERE
   END DO
 END DO

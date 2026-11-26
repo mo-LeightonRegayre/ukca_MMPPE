@@ -1188,9 +1188,31 @@ IF ( (ukca_config%acure_carb_ff_oc_ems < 0.6 .OR.                              &
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
 
+! Prescribed sulfate kappa and bulk organic water configuration.
+IF (glomap_config%l_kappa_so4) THEN
+  IF (.NOT. (glomap_config%kappa_so4 >= 0.3 .AND.                              &
+             glomap_config%kappa_so4 <= 0.8)) THEN
+    cmessage='kappa_so4 should be between 0.3 - 0.8'
+    errcode = 51
+    CALL ereport(RoutineName,errcode,cmessage)
+  END IF
+END IF
+IF (glomap_config%l_kappa_so4 .OR. glomap_config%l_kappa_oc_bulk) THEN
+  IF (.NOT. glomap_config%l_fix_ukca_hygroscopicities) THEN
+    cmessage='Prescribed kappa requires l_fix_ukca_hygroscopicities'
+    errcode = 51
+    CALL ereport(RoutineName,errcode,cmessage)
+  END IF
+END IF
+IF (glomap_config%l_kappa_oc_bulk .AND. .NOT. glomap_config%l_acure_kappa_oc) THEN
+  cmessage='l_kappa_oc_bulk requires l_acure_kappa_oc'
+  errcode = 51
+  CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
 ! acure_kappa_oc - valid range 0.02 - 0.4
-IF ( (glomap_config%acure_kappa_oc < 0.02 .OR.                                  &
-      glomap_config%acure_kappa_oc > 0.4) .AND.                                 &
+IF ( (.NOT. (glomap_config%acure_kappa_oc >= 0.02 .AND.                        &
+             glomap_config%acure_kappa_oc <= 0.4)) .AND.                       &
      glomap_config%l_acure_kappa_oc ) THEN
   cmessage='acure_kappa_oc should be between 0.02 - 0.4'
   errcode = 51

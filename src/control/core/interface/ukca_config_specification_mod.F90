@@ -44,6 +44,7 @@ USE ukca_mode_setup,  ONLY: glomap_variables_type
 
 IMPLICIT NONE
 PUBLIC
+REAL, PARAMETER :: kappa_so4_reference = 0.73
 
 ! ---------------------------------------------------------------------------
 ! -- Type for holding UKCA configuration data (excludes GLOMAP-specifics) --
@@ -491,6 +492,9 @@ TYPE :: glomap_config_spec_type
                                        ! parameters for the accumulation and
                                        ! coarse modes
   REAL :: acure_kappa_oc               ! Hygroscopicity of kappa for organic carbon aerosol
+  REAL :: kappa_so4                   ! Prescribed sulfate component hygroscopicity
+  LOGICAL :: l_kappa_so4
+  LOGICAL :: l_kappa_oc_bulk          ! Bulk organic water uptake and consistent activation
   LOGICAL :: l_acure_kappa_oc          ! True to perturb the hygroscopicity of kappa 
   				       ! for organic carbon aerosol
   ! -- GLOMAP deposition configuration options --
@@ -1097,6 +1101,9 @@ glomap_config%dry_depvel_acc_scaling = rmdi
 glomap_config%acc_cor_scav_scaling = rmdi
 glomap_config%l_acure_kappa_oc = .FALSE.
 glomap_config%acure_kappa_oc = rmdi
+glomap_config%kappa_so4 = kappa_so4_reference
+glomap_config%l_kappa_so4 = .FALSE.
+glomap_config%l_kappa_oc_bulk = .FALSE.
 
 ! -- GLOMAP deposition configuration options --
 glomap_config%l_ddepaer = .FALSE.
@@ -1258,6 +1265,7 @@ SUBROUTINE ukca_get_config(                                                    &
    acure_carb_ff_bc_ems,                                                       &
    acure_carb_ff_oc_ems,                                                       &
    acure_kappa_oc,                                                             &
+   kappa_so4, l_kappa_so4, l_kappa_oc_bulk,                                    &
    l_cal360,                                                                   &
    l_ukca_chem_aero,                                                           &
    l_ukca_mode,                                                                &
@@ -1512,6 +1520,8 @@ REAL, OPTIONAL, INTENT(OUT) :: acure_carb_res_oc_ems_r
 REAL, OPTIONAL, INTENT(OUT) :: acure_carb_ff_bc_ems
 REAL, OPTIONAL, INTENT(OUT) :: acure_carb_ff_oc_ems
 REAL, OPTIONAL, INTENT(OUT) :: acure_kappa_oc
+REAL, OPTIONAL, INTENT(OUT) :: kappa_so4
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_kappa_so4, l_kappa_oc_bulk
 
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_cal360
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_chem_aero
@@ -1968,6 +1978,9 @@ IF (PRESENT(l_acure_kappa_oc))                                                 &
   l_acure_kappa_oc = glomap_config%l_acure_kappa_oc
 IF (PRESENT(acure_kappa_oc))                                                   &
   acure_kappa_oc = glomap_config%acure_kappa_oc
+IF (PRESENT(kappa_so4)) kappa_so4 = glomap_config%kappa_so4
+IF (PRESENT(l_kappa_so4)) l_kappa_so4 = glomap_config%l_kappa_so4
+IF (PRESENT(l_kappa_oc_bulk)) l_kappa_oc_bulk = glomap_config%l_kappa_oc_bulk
 
 ! -- GLOMAP deposition configuration optons --
 IF (PRESENT(l_ddepaer))                                                        &

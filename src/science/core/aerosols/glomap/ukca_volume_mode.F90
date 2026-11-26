@@ -59,6 +59,8 @@ SUBROUTINE ukca_volume_mode( glomap_variables_local, nbox, nd, md, mdt,        &
 !                     by FHYG_AOM*MD(:,:,CP_OC)/F_AO -- i.e. the aged
 !                     OC is assumed to take up water at a fraction
 !                     FHYG_AOM (set at 0.65) of SO4.
+!                     With l_kappa_oc_bulk, organic water is instead calculated
+!                     from organic dry volume and the prescribed acure_kappa_oc.
 !
 ! Sphericity is assumed to give the ptcl wet radius.
 !
@@ -227,6 +229,7 @@ REAL    :: corrh(nbox)
 REAL    :: mdsol(nbox)
 REAL    :: rhosol(nbox)
 REAL    :: wc(nbox)
+REAL    :: organic_volume(nbox)
 REAL    :: rhotmp(nbox)
 REAL    :: rhotmp2(nbox)
 REAL    :: denom(nbox)
@@ -370,7 +373,7 @@ DO imode=1,nmodes
         cl(:,-2)=md(:,imode,cp_su)/avogadro  ! [SO4] in moles/cc (air)
       END IF
 
-      IF (component(imode,cp_so)) THEN
+      IF (component(imode,cp_so) .AND. .NOT. glomap_config%l_kappa_oc_bulk) THEN
         cl(:,-2)=cl(:,-2)+(fhyg_aom/avogadro)*(md(:,imode,cp_so)/f_ao)
         ! .. Increment concentration of SO4 ions to represent the
         ! .. presence of hygroscopic aged organic aerosol mass in CP_SO.
@@ -379,7 +382,7 @@ DO imode=1,nmodes
         ! .. whereas CL needs to be in moles of aged organic (MM=0.15kg/mol).
       END IF
 
-      IF (component(imode,cp_oc)) THEN
+      IF (component(imode,cp_oc) .AND. .NOT. glomap_config%l_kappa_oc_bulk) THEN
         cl(:,-2)=cl(:,-2)+(fhyg_aom/avogadro)*(md(:,imode,cp_oc)/f_ao)
         ! .. Increment concentration of SO4 ions to represent the
         ! .. presence of hygroscopic aged organic aerosol mass in CP_OC.
@@ -428,6 +431,19 @@ DO imode=1,nmodes
       END DO
 
       CALL ukca_water_content_v(nbox,mask,cl,corrh,ions,wc)
+
+      IF (glomap_config%l_kappa_oc_bulk) THEN
+        organic_volume(:)=0.0
+        IF (component(imode,cp_oc)) organic_volume(:)=organic_volume(:) +      &
+          md(:,imode,cp_oc)*mm(cp_oc)/(avogadro*rhocomp(cp_oc))
+        IF (component(imode,cp_so)) organic_volume(:)=organic_volume(:) +      &
+          md(:,imode,cp_so)*mm(cp_so)/(avogadro*rhocomp(cp_so))
+        ! Use the existing bounded RH for bulk kappa water volume.
+        WHERE (mask(:))
+          wc(:)=wc(:)+glomap_config%acure_kappa_oc*organic_volume(:) *         &
+                corrh(:)/(1.0-corrh(:))*rho_water/mmw
+        END WHERE
+      END IF
 
       WHERE (mask(:)) mdwat(:,imode)=wc(:)*avogadro
       !
