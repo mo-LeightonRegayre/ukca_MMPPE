@@ -169,6 +169,7 @@ USE ukca_binapara_mod,  ONLY: ukca_binapara
 USE yomhook,            ONLY: lhook, dr_hook
 USE parkind1,           ONLY: jprb, jpim
 USE ereport_mod,        ONLY: ereport
+USE ukca_config_specification_mod, ONLY: glomap_config
 USE errormessagelength_mod, ONLY: errormessagelength
 
 IMPLICIT NONE
@@ -234,6 +235,7 @@ REAL :: rac             ! relative acidity = PP/SVP
 REAL :: theta           ! =chi in Kulmala et al (98) eq 20 = ln(JKUL)
 REAL :: jkul            ! Kulmala H2SO4/H2O nucleation rate (cm^-3 s^-1)
 REAL :: jbln            ! BL nucleation rate (cm^-3 s^-1)
+REAL :: nuc_scale       ! Nucleation rate scaling factor
 REAL :: japp_bln        ! Binary nucleation rate
 REAL :: dpbln           ! Diameter (nm) for calculating rate of BLN
 LOGICAL :: l1           ! (i_nuc_method == 2 & height > zBL) or bln_on == 0
@@ -270,6 +272,12 @@ WHERE (corrh < 0.1) corrh = 0.1
 WHERE (corrh > 0.9) corrh = 0.9
 WHERE (cort < 233.0) cort = 233.0
 WHERE (cort > 298.0) cort = 298.0
+
+! Nucleation rate scaling (applies to BHN and BLN rates and the
+! consequent H2SO4 depletion)
+nuc_scale = 1.0
+IF (glomap_config%l_new_particle_formation_scaling)                            &
+  nuc_scale = glomap_config%new_particle_formation_scaling
 
 ! Initialise JRATE and DELH2SO4_NUCL to zero
 jrate(:) = 0.0
@@ -337,11 +345,11 @@ IF ((i_nuc_method == 2) .OR. (i_nuc_method == 3)) THEN
           ! .. NSULF is ln(H2SO4/NCRIT)
           theta = a2*nsulf+b2*xal+c2
           ! .. JKUL is nucleation rate in particles/cc/s
-          jkul = EXP(theta)
+          jkul = nuc_scale*EXP(theta)
 
           !          Calculate new H2SO4
           IF (jkul > 1.0e-3) THEN
-            acons = (EXP(b2*d2+c2))*(1.0/ncrit)**a2
+            acons = nuc_scale*(EXP(b2*d2+c2))*(1.0/ncrit)**a2
             bcons = a2 + b2*e2
             !           Calculate new H2S04 concentrations
             h2so4old2 = h2so4(jl)
@@ -363,7 +371,7 @@ IF ((i_nuc_method == 2) .OR. (i_nuc_method == 3)) THEN
         IF ( (h2so4(jl) > conc_eps) .AND. (jveh(jl) > 0.0)                     &
            .AND. (s_cond_s(jl) > 0.0) .AND. (rc(jl) > 0.0) ) THEN
           !
-          japp(jl) = jveh(jl)*EXP(0.23*(1.0/3.0 - 1.0/(2*rc(jl)))*             &
+          japp(jl) = nuc_scale*jveh(jl)*EXP(0.23*(1.0/3.0 - 1.0/(2*rc(jl)))*   &
                               s_cond_s(jl)/(1.0e6*h2so4(jl)*1.0e-13))
           !
           !          Calculate new H2SO4 and particle number density
@@ -409,7 +417,7 @@ IF ((i_nuc_method == 2) .OR. (i_nuc_method == 3)) THEN
           CALL ereport(RoutineName,errcode,cmessage)
         END IF
 
-        japp_bln = jbln*EXP(0.23*(1.0/3.0 - 1.0/dpbln)*                        &
+        japp_bln = nuc_scale*jbln*EXP(0.23*(1.0/3.0 - 1.0/dpbln)*              &
                    s_cond_s(jl)/(1.0e6*h2so4(jl)*1.0e-13))
 
         IF (japp_bln > 1.0e-3) THEN

@@ -117,6 +117,7 @@ SUBROUTINE ukca_setup(error_code,                                              &
                       emi_ss_acc,                                              &
                       emi_ss_coa,                                              &
                       emi_ss_expo,                                             &
+                      new_particle_formation_scaling,                          &
                       marine_pom_ems_scaling,                                  &
                       lightnox_scale_fac,                                      &
                       anth_so2_ems_scaling,                                    &
@@ -270,6 +271,7 @@ SUBROUTINE ukca_setup(error_code,                                              &
                       l_ukca_scale_emi_ss_acc,                                 &
                       l_ukca_scale_emi_ss_coa,                                 &
                       l_ukca_scale_emi_ss_expo,                                &
+                      l_new_particle_formation_scaling,                        &
                       l_ukca_scale_marine_pom_ems,                             &
                       l_ukca_radaer,                                           &
                       l_ntpreq_n_activ_sum,                                    &
@@ -501,6 +503,7 @@ REAL, OPTIONAL, INTENT(IN) :: sea_salt_ems_scaling
 REAL, OPTIONAL, INTENT(IN) :: emi_ss_acc
 REAL, OPTIONAL, INTENT(IN) :: emi_ss_coa
 REAL, OPTIONAL, INTENT(IN) :: emi_ss_expo
+REAL, OPTIONAL, INTENT(IN) :: new_particle_formation_scaling
 REAL, OPTIONAL, INTENT(IN) :: marine_pom_ems_scaling
 REAL, OPTIONAL, INTENT(IN) :: lightnox_scale_fac
 REAL, OPTIONAL, INTENT(IN) :: anth_so2_ems_scaling
@@ -660,6 +663,7 @@ LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_sea_salt_ems
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_emi_ss_acc
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_emi_ss_coa
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_emi_ss_expo
+LOGICAL, OPTIONAL, INTENT(IN) :: l_new_particle_formation_scaling
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_marine_pom_ems
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_radaer
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ntpreq_n_activ_sum
@@ -1672,6 +1676,9 @@ IF (ukca_config%l_ukca_mode) THEN
           glomap_config%l_ukca_scale_emi_ss_coa = l_ukca_scale_emi_ss_coa
         IF (PRESENT(l_ukca_scale_emi_ss_expo))                                 &
           glomap_config%l_ukca_scale_emi_ss_expo = l_ukca_scale_emi_ss_expo
+        IF (PRESENT(l_new_particle_formation_scaling))                         &
+          glomap_config%l_new_particle_formation_scaling =                     &
+            l_new_particle_formation_scaling
         IF (PRESENT(i_primss_method))                                          &
           glomap_config%i_primss_method = i_primss_method
       END IF
@@ -1713,6 +1720,11 @@ IF (ukca_config%l_ukca_mode) THEN
       IF (glomap_config%l_ukca_scale_emi_ss_expo) THEN
         IF (PRESENT(emi_ss_expo))                                              &
           glomap_config%emi_ss_expo = emi_ss_expo
+      END IF
+      IF (glomap_config%l_new_particle_formation_scaling) THEN
+        IF (PRESENT(new_particle_formation_scaling))                           &
+          glomap_config%new_particle_formation_scaling =                       &
+            new_particle_formation_scaling
       END IF
       ! Scaling factor for POM emissions
       IF (glomap_config%l_ukca_scale_marine_pom_ems) THEN

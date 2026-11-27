@@ -431,6 +431,16 @@ IF (glomap_config%l_ukca_scale_emi_ss_expo) THEN
   END IF
 END IF
 
+! new_particle_formation_scaling - scaling of nucleation rates.
+IF (glomap_config%l_new_particle_formation_scaling) THEN
+  IF (.NOT. (glomap_config%new_particle_formation_scaling >= 0.01 .AND.        &
+             glomap_config%new_particle_formation_scaling <= 10.0)) THEN
+    cmessage='new_particle_formation_scaling should be between 0.01 - 10.0'
+    errcode = 2
+    CALL ereport(RoutineName,errcode,cmessage)
+  END IF
+END IF
+
 ! emi_ss_acc / emi_ss_coa - valid range 0.1 - 3.0
 IF ( (glomap_config%emi_ss_acc < 0.1 .OR.                                      &
       glomap_config%emi_ss_acc > 3.0) .AND.                                    &

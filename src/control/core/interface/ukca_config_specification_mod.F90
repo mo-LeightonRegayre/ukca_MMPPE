@@ -549,6 +549,8 @@ TYPE :: glomap_config_spec_type
   REAL :: emi_ss_coa                   ! Sea salt coarse mode scaling
   REAL :: emi_ss_expo                  ! Sea salt wind exponent scaling
   LOGICAL :: l_ukca_scale_emi_ss_expo
+  REAL :: new_particle_formation_scaling     ! Nucleation rate scaling
+  LOGICAL :: l_new_particle_formation_scaling
   REAL :: marine_pom_ems_scaling       ! Marine POM emission scaling factor
   INTEGER :: i_primss_method           ! Sea-salt emission options
 
@@ -1147,6 +1149,8 @@ glomap_config%emi_ss_acc = rmdi
 glomap_config%emi_ss_coa = rmdi
 glomap_config%emi_ss_expo = 1.0
 glomap_config%l_ukca_scale_emi_ss_expo = .FALSE.
+glomap_config%new_particle_formation_scaling = 1.0
+glomap_config%l_new_particle_formation_scaling = .FALSE.
 glomap_config%l_ukca_scale_marine_pom_ems = .FALSE.
 glomap_config%marine_pom_ems_scaling = rmdi
 glomap_config%i_primss_method = imdi
@@ -1235,6 +1239,7 @@ SUBROUTINE ukca_get_config(                                                    &
    seadms_ems_scaling,                                                         &
    sea_salt_ems_scaling, marine_pom_ems_scaling,                               &
    emi_ss_acc, emi_ss_coa, emi_ss_expo,                                        &
+   new_particle_formation_scaling,                                             &
    lightnox_scale_fac,                                                         &
    anth_so2_ems_scaling,                                                       &
    mode_activation_dryr,                                                       &
@@ -1368,6 +1373,7 @@ SUBROUTINE ukca_get_config(                                                    &
    l_ukca_scale_emi_ss_acc,                                                    &
    l_ukca_scale_emi_ss_coa,                                                    &
    l_ukca_scale_emi_ss_expo,                                                   &
+   l_new_particle_formation_scaling,                                           &
    l_ukca_scale_marine_pom_ems,                                                &
    l_ukca_radaer,                                                              &
    l_ntpreq_n_activ_sum,                                                       &
@@ -1490,6 +1496,7 @@ REAL, OPTIONAL, INTENT(OUT) :: sea_salt_ems_scaling
 REAL, OPTIONAL, INTENT(OUT) :: emi_ss_acc
 REAL, OPTIONAL, INTENT(OUT) :: emi_ss_coa
 REAL, OPTIONAL, INTENT(OUT) :: emi_ss_expo
+REAL, OPTIONAL, INTENT(OUT) :: new_particle_formation_scaling
 REAL, OPTIONAL, INTENT(OUT) :: marine_pom_ems_scaling
 REAL, OPTIONAL, INTENT(OUT) :: lightnox_scale_fac
 REAL, OPTIONAL, INTENT(OUT) :: anth_so2_ems_scaling
@@ -1661,6 +1668,7 @@ LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_sea_salt_ems
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_emi_ss_acc
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_emi_ss_coa
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_emi_ss_expo
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_new_particle_formation_scaling
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_marine_pom_ems
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_radaer
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ntpreq_n_activ_sum
@@ -2057,6 +2065,11 @@ IF (PRESENT(emi_ss_expo))                                                      &
   emi_ss_expo = glomap_config%emi_ss_expo
 IF (PRESENT(l_ukca_scale_emi_ss_expo))                                         &
   l_ukca_scale_emi_ss_expo = glomap_config%l_ukca_scale_emi_ss_expo
+IF (PRESENT(new_particle_formation_scaling))                                   &
+  new_particle_formation_scaling = glomap_config%new_particle_formation_scaling
+IF (PRESENT(l_new_particle_formation_scaling))                                 &
+  l_new_particle_formation_scaling =                                           &
+    glomap_config%l_new_particle_formation_scaling
 IF (PRESENT(l_ukca_scale_marine_pom_ems))                                      &
   l_ukca_scale_marine_pom_ems = glomap_config%l_ukca_scale_marine_pom_ems
 IF (PRESENT(marine_pom_ems_scaling))                                           &
