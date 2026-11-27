@@ -116,6 +116,7 @@ SUBROUTINE ukca_setup(error_code,                                              &
                       sea_salt_ems_scaling,                                    &
                       emi_ss_acc,                                              &
                       emi_ss_coa,                                              &
+                      emi_ss_expo,                                             &
                       marine_pom_ems_scaling,                                  &
                       lightnox_scale_fac,                                      &
                       anth_so2_ems_scaling,                                    &
@@ -158,6 +159,7 @@ SUBROUTINE ukca_setup(error_code,                                              &
                       acure_carb_ff_oc_ems,                                    &
                       acure_kappa_oc,                                          &
                       kappa_so4, l_kappa_so4, l_kappa_oc_bulk,                 &
+                      insoluble_ageing, l_insoluble_ageing,                    &
                       const_rmol,                                              &
                       const_tfs,                                               &
                       const_rho_water,                                         &
@@ -267,6 +269,7 @@ SUBROUTINE ukca_setup(error_code,                                              &
                       l_ukca_scale_sea_salt_ems,                               &
                       l_ukca_scale_emi_ss_acc,                                 &
                       l_ukca_scale_emi_ss_coa,                                 &
+                      l_ukca_scale_emi_ss_expo,                                &
                       l_ukca_scale_marine_pom_ems,                             &
                       l_ukca_radaer,                                           &
                       l_ntpreq_n_activ_sum,                                    &
@@ -497,6 +500,7 @@ REAL, OPTIONAL, INTENT(IN) :: seadms_ems_scaling
 REAL, OPTIONAL, INTENT(IN) :: sea_salt_ems_scaling
 REAL, OPTIONAL, INTENT(IN) :: emi_ss_acc
 REAL, OPTIONAL, INTENT(IN) :: emi_ss_coa
+REAL, OPTIONAL, INTENT(IN) :: emi_ss_expo
 REAL, OPTIONAL, INTENT(IN) :: marine_pom_ems_scaling
 REAL, OPTIONAL, INTENT(IN) :: lightnox_scale_fac
 REAL, OPTIONAL, INTENT(IN) :: anth_so2_ems_scaling
@@ -543,6 +547,8 @@ REAL, OPTIONAL, INTENT(IN) :: acure_carb_ff_oc_ems
 REAL, OPTIONAL, INTENT(IN) :: acure_kappa_oc
 REAL, OPTIONAL, INTENT(IN) :: kappa_so4
 LOGICAL, OPTIONAL, INTENT(IN) :: l_kappa_so4, l_kappa_oc_bulk
+REAL, OPTIONAL, INTENT(IN) :: insoluble_ageing
+LOGICAL, OPTIONAL, INTENT(IN) :: l_insoluble_ageing
 REAL, OPTIONAL, INTENT(IN) :: const_rmol
 REAL, OPTIONAL, INTENT(IN) :: const_tfs
 REAL, OPTIONAL, INTENT(IN) :: const_rho_water
@@ -653,6 +659,7 @@ LOGICAL, OPTIONAL, INTENT(IN) :: l_no3_prod_in_aero_step
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_sea_salt_ems
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_emi_ss_acc
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_emi_ss_coa
+LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_emi_ss_expo
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_scale_marine_pom_ems
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ukca_radaer
 LOGICAL, OPTIONAL, INTENT(IN) :: l_ntpreq_n_activ_sum
@@ -1549,6 +1556,10 @@ IF (ukca_config%l_ukca_mode) THEN
     IF (PRESENT(kappa_so4)) glomap_config%kappa_so4 = kappa_so4
     IF (PRESENT(l_kappa_so4)) glomap_config%l_kappa_so4 = l_kappa_so4
     IF (PRESENT(l_kappa_oc_bulk)) glomap_config%l_kappa_oc_bulk = l_kappa_oc_bulk
+    IF (PRESENT(insoluble_ageing))                                             &
+      glomap_config%insoluble_ageing = insoluble_ageing
+    IF (PRESENT(l_insoluble_ageing))                                           &
+      glomap_config%l_insoluble_ageing = l_insoluble_ageing
     IF (PRESENT(l_acure_kappa_oc))                                             &
       glomap_config%l_acure_kappa_oc = l_acure_kappa_oc
 
@@ -1659,6 +1670,8 @@ IF (ukca_config%l_ukca_mode) THEN
           glomap_config%l_ukca_scale_emi_ss_acc = l_ukca_scale_emi_ss_acc
         IF (PRESENT(l_ukca_scale_emi_ss_coa))                                  &
           glomap_config%l_ukca_scale_emi_ss_coa = l_ukca_scale_emi_ss_coa
+        IF (PRESENT(l_ukca_scale_emi_ss_expo))                                 &
+          glomap_config%l_ukca_scale_emi_ss_expo = l_ukca_scale_emi_ss_expo
         IF (PRESENT(i_primss_method))                                          &
           glomap_config%i_primss_method = i_primss_method
       END IF
@@ -1696,6 +1709,10 @@ IF (ukca_config%l_ukca_mode) THEN
       IF (glomap_config%l_ukca_scale_emi_ss_coa) THEN
         IF (PRESENT(emi_ss_coa))                                               &
           glomap_config%emi_ss_coa = emi_ss_coa
+      END IF
+      IF (glomap_config%l_ukca_scale_emi_ss_expo) THEN
+        IF (PRESENT(emi_ss_expo))                                              &
+          glomap_config%emi_ss_expo = emi_ss_expo
       END IF
       ! Scaling factor for POM emissions
       IF (glomap_config%l_ukca_scale_marine_pom_ems) THEN
@@ -1866,6 +1883,10 @@ IF (ukca_config%l_ukca_mode) THEN
     IF (PRESENT(kappa_so4)) glomap_config%kappa_so4 = kappa_so4
     IF (PRESENT(l_kappa_so4)) glomap_config%l_kappa_so4 = l_kappa_so4
     IF (PRESENT(l_kappa_oc_bulk)) glomap_config%l_kappa_oc_bulk = l_kappa_oc_bulk
+    IF (PRESENT(insoluble_ageing))                                             &
+      glomap_config%insoluble_ageing = insoluble_ageing
+    IF (PRESENT(l_insoluble_ageing))                                           &
+      glomap_config%l_insoluble_ageing = l_insoluble_ageing
     IF (PRESENT(l_acure_kappa_oc))                                             &
       glomap_config%l_acure_kappa_oc = l_acure_kappa_oc
 

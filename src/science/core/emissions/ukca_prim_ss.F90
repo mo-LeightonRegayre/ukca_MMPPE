@@ -53,6 +53,8 @@ SUBROUTINE ukca_prim_ss(row_length, rows, model_levels, verbose,               &
 ! Gong-Monahan, 03, Jaegle al.(2011)) combined with
 ! wind stress and potentially sea surface temperature to calculate
 ! flux of sea salt aerosol.
+! When l_ukca_scale_emi_ss_expo is enabled, emi_ss_expo multiplies
+! the wind exponents (3.41 for Gong-Monahan/Jaegle; 3.5 and 3 for Smith).
 !
 ! Inputs
 ! ------
@@ -197,6 +199,9 @@ REAL    :: m86flux(row_length,rows)
 REAL    :: j11flux(row_length,rows)
 REAL    :: j11mod(row_length,rows)
 REAL    :: combflux(row_length,rows)
+REAL    :: monahan_wind(row_length,rows)
+REAL    :: smith_wind1(row_length,rows)
+REAL    :: smith_wind2(row_length,rows)
 REAL    :: dfdr(row_length,rows)
 REAL    :: dum
 REAL    :: mbsmall       ! grid limits (molecules per particle)
@@ -283,6 +288,38 @@ END IF
 IF (glomap_config%l_ukca_scale_emi_ss_coa) THEN
   scale_emiss_coa = scale_emiss * glomap_config%emi_ss_coa
 END IF
+! Preserve the original powers at baseline, including Smith's integer power.
+monahan_wind(:,:) = 0.0
+smith_wind1(:,:) = 0.0
+smith_wind2(:,:) = 0.0
+IF (i_primss_method == i_primss_method_monahan .OR.                            &
+    i_primss_method == i_primss_method_combined .OR.                           &
+    i_primss_method == i_primss_method_jaegle) THEN
+  WHERE (land_fraction < 0.999 .AND. seaice_frac < 0.999)
+    monahan_wind(:,:) = u_scalar_10m(:,:)**3.41
+  END WHERE
+  IF (glomap_config%l_ukca_scale_emi_ss_expo .AND.                             &
+      glomap_config%emi_ss_expo /= 1.0) THEN
+    WHERE (land_fraction < 0.999 .AND. seaice_frac < 0.999)
+      monahan_wind(:,:) = u_scalar_10m(:,:)**(3.41*glomap_config%emi_ss_expo)
+    END WHERE
+  END IF
+END IF
+IF (i_primss_method == i_primss_method_smith .OR.                              &
+    i_primss_method == i_primss_method_combined) THEN
+  WHERE (land_fraction < 0.999 .AND. seaice_frac < 0.999)
+    smith_wind1(:,:) = u_scalar_10m(:,:)**3.5
+    smith_wind2(:,:) = u_scalar_10m(:,:)**3
+  END WHERE
+  IF (glomap_config%l_ukca_scale_emi_ss_expo .AND.                             &
+      glomap_config%emi_ss_expo /= 1.0) THEN
+    WHERE (land_fraction < 0.999 .AND. seaice_frac < 0.999)
+      smith_wind1(:,:) = u_scalar_10m(:,:)**(3.5*glomap_config%emi_ss_expo)
+      smith_wind2(:,:) = u_scalar_10m(:,:)**(3.0*glomap_config%emi_ss_expo)
+    END WHERE
+  END IF
+END IF
+
 ! .. Loop over sea-salt emission bins
 DO jv = 1,nbins
   IF (drhi(jv) > cutoff) THEN       ! if bin size is > cutoff for flux
@@ -302,9 +339,9 @@ DO jv = 1,nbins
         s98flux(:,:) = 0.0
         WHERE (land_fraction < 0.999 .AND. seaice_frac < 0.999)
           ! .. Smith et al. (1998)
-          s98flux(:,:) = 1.4367*0.2*(u_scalar_10m(:,:)**3.5)*                  &
+          s98flux(:,:) = 1.4367*0.2*smith_wind1(:,:)*                          &
             EXP(-1.5*(LOG(2.0*drmid(jv)/2.088e-6 ))**2) +                      &
-            1.4367 * 6.8e-3*(u_scalar_10m(:,:)**3  )*                          &
+            1.4367 * 6.8e-3*smith_wind2(:,:)*                                  &
             EXP(-1.0*(LOG(2.0*drmid(jv)/20.88e-6))**2)
         END WHERE
       END IF
@@ -318,7 +355,7 @@ DO jv = 1,nbins
         WHERE (land_fraction < 0.999 .AND. seaice_frac < 0.999)
           ! ..  Gong (2003) ---- extension from Monahan et al. (1986)
           !          (factor of 2.0 to convert dF/dr(80) to dF/dr(dry) )
-          m86flux(:,:) = 2.0*1.373*(u_scalar_10m(:,:)**3.41)*                  &
+          m86flux(:,:) = 2.0*1.373*monahan_wind(:,:)*                          &
                          (drmid(jv)*2.0e6)**(-agong)*                          &
                          (1.0+0.057*((2.0e6*drmid(jv))**(3.45)))*              &
                          10.0**(1.607*EXP(-bet**2))
@@ -338,7 +375,7 @@ DO jv = 1,nbins
           j11mod(:,:)  = 0.3 + (0.1*sst(:,:)) - (0.0076*sst(:,:)**2.0) +       &
                          (0.00021*sst(:,:)**3.0)
           j11flux(:,:) = j11mod(:,:) *                                         &
-                         2.0*1.373*(u_scalar_10m(:,:)**3.41)*                  &
+                         2.0*1.373*monahan_wind(:,:)*                          &
                          (drmid(jv)*2.0e6)**(-agong)*                          &
                          (1.0+0.057*((2.0e6*drmid(jv))**(3.45)))*              &
                          10.0**(1.607*EXP(-bet**2))

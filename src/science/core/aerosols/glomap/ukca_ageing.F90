@@ -46,10 +46,11 @@ SUBROUTINE ukca_ageing(nbox,nchemg,nbudaer,nd,md,mdt,ageterm1,ageterm2,        &
 ! Calculates the number of particles which will be coated
 ! by the total soluble material and transfers number and
 ! mass accordingly.
-! Number of ptcls given by assuming 1 particle ages with
-! a 1 molecule layer thickness of particle of geometric
-! mean size of mode.  i.e. 1 ptcl requires r_g^2/r_molec^2
-! = 10^4,10^6,10^8 molecules for Aitken, accum, coarse modes
+! A one-monolayer molecular requirement is calculated for the
+! mean-sized particle in each mode. The default ageing threshold
+! is 10 equivalent monolayers; l_insoluble_ageing selects the
+! prescribed insoluble_ageing threshold. Sulfate and condensable
+! organics contribute through condensation and coagulation.
 !
 ! Inputs
 ! ------
@@ -119,6 +120,7 @@ SUBROUTINE ukca_ageing(nbox,nchemg,nbudaer,nd,md,mdt,ageterm1,ageterm2,        &
 !--------------------------------------------------------------------
 
 USE ukca_config_specification_mod, ONLY:                                       &
+    glomap_config,                                                             &
     glomap_variables
 
 USE ukca_mode_setup,    ONLY:                                                  &
@@ -187,6 +189,7 @@ REAL    :: totage_jv
 REAL    :: totage1(glomap_variables%ncp)
 REAL    :: totage2(glomap_variables%ncp)
 REAL    :: age1ptcl
+REAL    :: ageing_layers
 REAL    :: naged
 REAL    :: naged_jv(nchemg)
 REAL    :: ndinsnew
@@ -211,6 +214,9 @@ mode        => glomap_variables%mode
 ncp         => glomap_variables%ncp
 num_eps     => glomap_variables%num_eps
 topmode     => glomap_variables%topmode
+
+ageing_layers=10.0
+IF (glomap_config%l_insoluble_ageing) ageing_layers=glomap_config%insoluble_ageing
 
 DO imode=mode_ait_insol,topmode ! loop over insoluble modes
   IF (mode(imode)) THEN
@@ -277,11 +283,7 @@ DO imode=mode_ait_insol,topmode ! loop over insoluble modes
             !
             age1ptcl=wetdp(jl,imode)*wetdp(jl,imode)/dimen(jv)/dimen(jv)
             ! above is number of molecules of condensable gas to age 1 particle
-            naged_jv(jv)=totage_jv/age1ptcl/10.0
-            !!! divide by 10 is to make particle age by 10 monolayers
-            !    instead of 1
-            !!          NAGED_JV(JV)=TOTAGE_JV/AGE1PTCL
-            ! here keep as single monolayer ageing.
+            naged_jv(jv)=totage_jv/age1ptcl/ageing_layers
             naged=naged+naged_jv(jv)
 
           END IF ! if gas phase species is condensable

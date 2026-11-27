@@ -421,6 +421,16 @@ IF ( (ukca_config%seadms_ems_scaling < 0.2 .OR.                                &
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
 
+! emi_ss_expo - relative perturbation of sea salt wind exponents.
+IF (glomap_config%l_ukca_scale_emi_ss_expo) THEN
+  IF (.NOT. (glomap_config%emi_ss_expo >= 0.9 .AND.                            &
+             glomap_config%emi_ss_expo <= 1.1)) THEN
+    cmessage='emi_ss_expo should be between 0.9 - 1.1'
+    errcode = 2
+    CALL ereport(RoutineName,errcode,cmessage)
+  END IF
+END IF
+
 ! emi_ss_acc / emi_ss_coa - valid range 0.1 - 3.0
 IF ( (glomap_config%emi_ss_acc < 0.1 .OR.                                      &
       glomap_config%emi_ss_acc > 3.0) .AND.                                    &
@@ -1186,6 +1196,16 @@ IF ( (ukca_config%acure_carb_ff_oc_ems < 0.6 .OR.                              &
   cmessage='acure_carb_ff_oc_ems scaling should be between 0.6 - 2.0'
   errcode = 51
   CALL ereport(RoutineName,errcode,cmessage)
+END IF
+
+! Insoluble aerosol ageing coating threshold.
+IF (glomap_config%l_insoluble_ageing) THEN
+  IF (.NOT. (glomap_config%insoluble_ageing >= 3.0 .AND.                       &
+             glomap_config%insoluble_ageing <= 50.0)) THEN
+    cmessage='insoluble_ageing should be between 3 - 50 monolayers'
+    errcode = 51
+    CALL ereport(RoutineName,errcode,cmessage)
+  END IF
 END IF
 
 ! Prescribed sulfate kappa and bulk organic water configuration.

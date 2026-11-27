@@ -495,6 +495,8 @@ TYPE :: glomap_config_spec_type
   REAL :: kappa_so4                   ! Prescribed sulfate component hygroscopicity
   LOGICAL :: l_kappa_so4
   LOGICAL :: l_kappa_oc_bulk          ! Bulk organic water uptake and consistent activation
+  REAL :: insoluble_ageing            ! Coating threshold in equivalent monolayers
+  LOGICAL :: l_insoluble_ageing
   LOGICAL :: l_acure_kappa_oc          ! True to perturb the hygroscopicity of kappa 
   				       ! for organic carbon aerosol
   ! -- GLOMAP deposition configuration options --
@@ -545,6 +547,8 @@ TYPE :: glomap_config_spec_type
                                        ! into the soluble coarse mode
   REAL :: emi_ss_acc                   ! Sea salt accumulation mode scaling
   REAL :: emi_ss_coa                   ! Sea salt coarse mode scaling
+  REAL :: emi_ss_expo                  ! Sea salt wind exponent scaling
+  LOGICAL :: l_ukca_scale_emi_ss_expo
   REAL :: marine_pom_ems_scaling       ! Marine POM emission scaling factor
   INTEGER :: i_primss_method           ! Sea-salt emission options
 
@@ -1104,6 +1108,8 @@ glomap_config%acure_kappa_oc = rmdi
 glomap_config%kappa_so4 = kappa_so4_reference
 glomap_config%l_kappa_so4 = .FALSE.
 glomap_config%l_kappa_oc_bulk = .FALSE.
+glomap_config%insoluble_ageing = 10.0
+glomap_config%l_insoluble_ageing = .FALSE.
 
 ! -- GLOMAP deposition configuration options --
 glomap_config%l_ddepaer = .FALSE.
@@ -1139,6 +1145,8 @@ glomap_config%l_ukca_scale_emi_ss_acc = .FALSE.
 glomap_config%l_ukca_scale_emi_ss_coa = .FALSE.
 glomap_config%emi_ss_acc = rmdi
 glomap_config%emi_ss_coa = rmdi
+glomap_config%emi_ss_expo = 1.0
+glomap_config%l_ukca_scale_emi_ss_expo = .FALSE.
 glomap_config%l_ukca_scale_marine_pom_ems = .FALSE.
 glomap_config%marine_pom_ems_scaling = rmdi
 glomap_config%i_primss_method = imdi
@@ -1226,7 +1234,7 @@ SUBROUTINE ukca_get_config(                                                    &
    mode_parfrac,                                                               &
    seadms_ems_scaling,                                                         &
    sea_salt_ems_scaling, marine_pom_ems_scaling,                               &
-   emi_ss_acc, emi_ss_coa,                                                     &
+   emi_ss_acc, emi_ss_coa, emi_ss_expo,                                        &
    lightnox_scale_fac,                                                         &
    anth_so2_ems_scaling,                                                       &
    mode_activation_dryr,                                                       &
@@ -1266,6 +1274,7 @@ SUBROUTINE ukca_get_config(                                                    &
    acure_carb_ff_oc_ems,                                                       &
    acure_kappa_oc,                                                             &
    kappa_so4, l_kappa_so4, l_kappa_oc_bulk,                                    &
+   insoluble_ageing, l_insoluble_ageing,                                       &
    l_cal360,                                                                   &
    l_ukca_chem_aero,                                                           &
    l_ukca_mode,                                                                &
@@ -1358,6 +1367,7 @@ SUBROUTINE ukca_get_config(                                                    &
    l_ukca_scale_sea_salt_ems,                                                  &
    l_ukca_scale_emi_ss_acc,                                                    &
    l_ukca_scale_emi_ss_coa,                                                    &
+   l_ukca_scale_emi_ss_expo,                                                   &
    l_ukca_scale_marine_pom_ems,                                                &
    l_ukca_radaer,                                                              &
    l_ntpreq_n_activ_sum,                                                       &
@@ -1479,6 +1489,7 @@ REAL, OPTIONAL, INTENT(OUT) :: seadms_ems_scaling
 REAL, OPTIONAL, INTENT(OUT) :: sea_salt_ems_scaling
 REAL, OPTIONAL, INTENT(OUT) :: emi_ss_acc
 REAL, OPTIONAL, INTENT(OUT) :: emi_ss_coa
+REAL, OPTIONAL, INTENT(OUT) :: emi_ss_expo
 REAL, OPTIONAL, INTENT(OUT) :: marine_pom_ems_scaling
 REAL, OPTIONAL, INTENT(OUT) :: lightnox_scale_fac
 REAL, OPTIONAL, INTENT(OUT) :: anth_so2_ems_scaling
@@ -1522,6 +1533,8 @@ REAL, OPTIONAL, INTENT(OUT) :: acure_carb_ff_oc_ems
 REAL, OPTIONAL, INTENT(OUT) :: acure_kappa_oc
 REAL, OPTIONAL, INTENT(OUT) :: kappa_so4
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_kappa_so4, l_kappa_oc_bulk
+REAL, OPTIONAL, INTENT(OUT) :: insoluble_ageing
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_insoluble_ageing
 
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_cal360
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_chem_aero
@@ -1647,6 +1660,7 @@ LOGICAL, OPTIONAL, INTENT(OUT) :: l_no3_prod_in_aero_step
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_sea_salt_ems
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_emi_ss_acc
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_emi_ss_coa
+LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_emi_ss_expo
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_scale_marine_pom_ems
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ukca_radaer
 LOGICAL, OPTIONAL, INTENT(OUT) :: l_ntpreq_n_activ_sum
@@ -1981,6 +1995,10 @@ IF (PRESENT(acure_kappa_oc))                                                   &
 IF (PRESENT(kappa_so4)) kappa_so4 = glomap_config%kappa_so4
 IF (PRESENT(l_kappa_so4)) l_kappa_so4 = glomap_config%l_kappa_so4
 IF (PRESENT(l_kappa_oc_bulk)) l_kappa_oc_bulk = glomap_config%l_kappa_oc_bulk
+IF (PRESENT(insoluble_ageing))                                                 &
+  insoluble_ageing = glomap_config%insoluble_ageing
+IF (PRESENT(l_insoluble_ageing))                                               &
+  l_insoluble_ageing = glomap_config%l_insoluble_ageing
 
 ! -- GLOMAP deposition configuration optons --
 IF (PRESENT(l_ddepaer))                                                        &
@@ -2035,6 +2053,10 @@ IF (PRESENT(emi_ss_acc))                                                       &
   emi_ss_acc = glomap_config%emi_ss_acc
 IF (PRESENT(emi_ss_coa))                                                       &
   emi_ss_coa = glomap_config%emi_ss_coa
+IF (PRESENT(emi_ss_expo))                                                      &
+  emi_ss_expo = glomap_config%emi_ss_expo
+IF (PRESENT(l_ukca_scale_emi_ss_expo))                                         &
+  l_ukca_scale_emi_ss_expo = glomap_config%l_ukca_scale_emi_ss_expo
 IF (PRESENT(l_ukca_scale_marine_pom_ems))                                      &
   l_ukca_scale_marine_pom_ems = glomap_config%l_ukca_scale_marine_pom_ems
 IF (PRESENT(marine_pom_ems_scaling))                                           &
