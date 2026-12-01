@@ -1240,11 +1240,11 @@ IF (glomap_config%l_kappa_oc_bulk .AND. .NOT. glomap_config%l_acure_kappa_oc) TH
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
 
-! acure_kappa_oc - valid range 0.02 - 0.4
+! acure_kappa_oc - valid range 0.02 - 0.65
 IF ( (.NOT. (glomap_config%acure_kappa_oc >= 0.02 .AND.                        &
-             glomap_config%acure_kappa_oc <= 0.4)) .AND.                       &
+             glomap_config%acure_kappa_oc <= 0.65)) .AND.                      &
      glomap_config%l_acure_kappa_oc ) THEN
-  cmessage='acure_kappa_oc should be between 0.02 - 0.4'
+  cmessage='acure_kappa_oc should be between 0.02 - 0.65'
   errcode = 51
   CALL ereport(RoutineName,errcode,cmessage)
 END IF
